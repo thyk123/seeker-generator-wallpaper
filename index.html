@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAW: Signal in the Crowd</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syncopate:wght@700&display=swap');
+        
+        body { font-family: 'Space Mono', monospace; background-color: #050505; color: #fff; }
+        .font-display { font-family: 'Syncopate', sans-serif; }
+        
+        /* Custom Radio Buttons */
+        .radio-btn input:checked + div { border-color: currentColor; background-color: rgba(255,255,255,0.1); }
+        .radio-btn-r { color: #A3E635; } /* Lime/Acid Green */
+        .radio-btn-a { color: #F472B6; } /* Cyber Pink */
+        .radio-btn-w { color: #38BDF8; } /* Electric Blue */
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-md w-full bg-[#111] p-6 rounded-none border border-gray-800 shadow-[8px_8px_0px_0px_rgba(255,255,255,0.1)]">
+        <div class="flex items-center justify-between mb-6 border-b border-gray-800 pb-2">
+            <h1 class="text-xl font-bold font-display tracking-widest text-white">THE SEEKERS</h1>
+            <span class="text-xs bg-white text-black px-2 py-1 font-bold">SYS.RAW</span>
+        </div>
+
+        <div class="space-y-5">
+            <div>
+                <label class="block text-xs text-gray-400 mb-1 tracking-widest uppercase">ID / Nama</label>
+                <input type="text" id="userName" placeholder="Misal: Timothy" class="w-full px-4 py-3 bg-black border border-gray-700 text-white focus:outline-none focus:border-white rounded-none transition-colors">
+            </div>
+
+            <div>
+                <label class="block text-xs text-gray-400 mb-1 tracking-widest uppercase">Sinyal yang Disingkirkan</label>
+                <input type="text" id="userSignal" placeholder="Misal: Toxic Sosmed, Insecurity" class="w-full px-4 py-3 bg-black border border-gray-700 text-white focus:outline-none focus:border-white rounded-none transition-colors">
+            </div>
+
+            <div>
+                <label class="block text-xs text-gray-400 mb-2 tracking-widest uppercase">Pilih Mode [R/A/W]</label>
+                <div class="grid grid-cols-3 gap-3">
+                    <label class="radio-btn radio-btn-r cursor-pointer text-center">
+                        <input type="radio" name="rawChoice" value="R" class="hidden" checked>
+                        <div class="border border-gray-800 py-3 transition-all hover:border-[#A3E635]">
+                            <div class="font-display text-2xl">R</div>
+                            <div class="text-[10px] mt-1">RESILIENT</div>
+                        </div>
+                    </label>
+                    <label class="radio-btn radio-btn-a cursor-pointer text-center">
+                        <input type="radio" name="rawChoice" value="A" class="hidden">
+                        <div class="border border-gray-800 py-3 transition-all hover:border-[#F472B6]">
+                            <div class="font-display text-2xl">A</div>
+                            <div class="text-[10px] mt-1">AUTHENTIC</div>
+                        </div>
+                    </label>
+                    <label class="radio-btn radio-btn-w cursor-pointer text-center">
+                        <input type="radio" name="rawChoice" value="W" class="hidden">
+                        <div class="border border-gray-800 py-3 transition-all hover:border-[#38BDF8]">
+                            <div class="font-display text-2xl">W</div>
+                            <div class="text-[10px] mt-1">WORTHY</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+            
+            <button onclick="generateWallpaper()" class="w-full bg-white hover:bg-gray-200 text-black font-bold font-display py-4 px-4 uppercase tracking-widest transition duration-200 mt-2">
+                Generate //
+            </button>
+        </div>
+
+        <div class="mt-8 hidden" id="resultContainer">
+            <div class="border border-dashed border-gray-600 p-2 relative">
+                <span class="absolute -top-3 left-2 bg-[#111] px-2 text-xs text-gray-400">PREVIEW</span>
+                <img id="wallpaperPreview" class="w-full shadow-lg mx-auto block" style="max-width: 250px;">
+            </div>
+            <a id="downloadLink" class="block w-full text-center bg-[#A3E635] text-black font-bold font-display py-4 px-4 uppercase tracking-widest transition duration-200 mt-4 hover:opacity-80">
+                [ Download ]
+            </a>
+        </div>
+    </div>
+
+    <!-- Hidden Canvas -->
+    <canvas id="wallpaperCanvas" width="1080" height="1920" class="hidden"></canvas>
+
+    <script>
+        const rawData = {
+            'R': {
+                word: 'RESILIENT',
+                color: '#A3E635', // Acid Green
+                verse: '"Dan apabila kamu berseru dan datang untuk berdoa kepada-Ku, maka Aku akan mendengarkan kamu;"',
+                ref: 'YEREMIA 29:12'
+            },
+            'A': {
+                word: 'AUTHENTIC',
+                color: '#F472B6', // Cyber Pink
+                verse: '"apabila kamu mencari Aku, kamu akan menemukan Aku; apabila kamu menanyakan Aku dengan segenap hati,"',
+                ref: 'YEREMIA 29:13'
+            },
+            'W': {
+                word: 'WORTHY',
+                color: '#38BDF8', // Electric Blue
+                verse: '"Aku akan memberi kamu menemukan Aku, demikianlah firman TUHAN..."',
+                ref: 'YEREMIA 29:14a'
+            }
+        };
+
+        function wrapText(context, text, x, y, maxWidth, lineHeight) {
+            let words = text.split(' ');
+            let line = '';
+            for(let n = 0; n < words.length; n++) {
+                let testLine = line + words[n] + ' ';
+                let metrics = context.measureText(testLine);
+                let testWidth = metrics.width;
+                if (testWidth > maxWidth && n > 0) {
+                    context.fillText(line, x, y);
+                    line = words[n] + ' ';
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            context.fillText(line, x, y);
+            return y; // return final Y position if needed
+        }
+
+        function generateWallpaper() {
+            const name = document.getElementById('userName').value.trim() || 'USER';
+            const signal = document.getElementById('userSignal').value.trim() || 'NOISE';
+            const choice = document.querySelector('input[name="rawChoice"]:checked').value;
+            const data = rawData[choice];
+            
+            const canvas = document.getElementById('wallpaperCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // 1. Background
+            ctx.fillStyle = '#050505';
+            ctx.fillRect(0, 0, 1080, 1920);
+
+            // 2. Cyber/Tech Grid Lines
+            ctx.strokeStyle = '#1a1a1a';
+            ctx.lineWidth = 2;
+            for(let i=0; i<1080; i+=90) { // Vertical
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1920); ctx.stroke();
+            }
+            for(let i=0; i<1920; i+=90) { // Horizontal
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1080, i); ctx.stroke();
+            }
+
+            // Tech Accents (Crosshairs)
+            ctx.strokeStyle = data.color;
+            ctx.lineWidth = 4;
+            const drawCross = (x, y) => {
+                ctx.beginPath(); ctx.moveTo(x-20, y); ctx.lineTo(x+20, y); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x, y-20); ctx.lineTo(x, y+20); ctx.stroke();
+            }
+            drawCross(90, 90); drawCross(990, 90);
+            drawCross(90, 1830); drawCross(990, 1830);
+
+            // 3. Giant Background Letter (Watermark)
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = data.color;
+            ctx.globalAlpha = 0.05; // Very transparent
+            ctx.font = 'bold 1200px "Syncopate", sans-serif';
+            ctx.fillText(choice, 540, 960);
+            ctx.globalAlpha = 1.0; // Reset alpha
+
+            // 4. Header: THE SEEKERS
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 50px "Syncopate", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('THE SEEKERS', 90, 180);
+            
+            ctx.fillStyle = '#666666';
+            ctx.font = '30px "Space Mono", monospace';
+            ctx.fillText('SIGNAL IN THE CROWD // YER 29', 90, 230);
+
+            // 5. Main Word (R/A/W) - Font dikecilkan agar tidak terpotong (90px)
+            ctx.fillStyle = data.color;
+            ctx.font = 'bold 90px "Syncopate", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(data.word, 540, 600);
+
+            // 6. User Identity Box
+            ctx.strokeStyle = '#333333';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(90, 680, 900, 300);
+            
+            ctx.fillStyle = data.color;
+            ctx.fillRect(90, 680, 20, 20); // Small accent box
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#666666';
+            ctx.font = '25px "Space Mono", monospace';
+            ctx.fillText('ID_MEMBER:', 130, 750);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 50px "Space Mono", monospace';
+            ctx.fillText(name.toUpperCase(), 130, 810);
+
+            ctx.fillStyle = '#666666';
+            ctx.font = '25px "Space Mono", monospace';
+            ctx.fillText('DROPPING SIGNAL:', 130, 890);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'italic 45px "Space Mono", monospace';
+            // Wrap teks sinyal jika terlalu panjang
+            wrapText(ctx, signal.toUpperCase(), 130, 950, 820, 55);
+
+            // 7. Bible Verse (Ayat) - Dibikin rapi dan word-wrap
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#aaaaaa';
+            ctx.font = '35px "Space Mono", monospace';
+            // Max width dibikin 850 agar tidak menyentuh pinggir layar
+            wrapText(ctx, data.verse, 540, 1250, 850, 55); 
+
+            // Verse Reference
+            ctx.fillStyle = data.color;
+            ctx.font = 'bold 30px "Space Mono", monospace';
+            ctx.fillText('// ' + data.ref, 540, 1500);
+
+            // 8. Bottom Bar / Tech Specs
+            ctx.fillStyle = '#333333';
+            ctx.fillRect(90, 1750, 900, 2);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#666666';
+            ctx.font = '20px "Space Mono", monospace';
+            ctx.fillText('SYS.GEN.WALLPAPER_V2', 90, 1790);
+            ctx.textAlign = 'right';
+            ctx.fillText('CONNECTION: ESTABLISHED', 990, 1790);
+
+            // Output to img
+            const dataUrl = canvas.toDataURL('image/png');
+            document.getElementById('wallpaperPreview').src = dataUrl;
+            
+            const downloadLink = document.getElementById('downloadLink');
+            downloadLink.href = dataUrl;
+            downloadLink.download = `RAW_${choice}_${name.replace(/\s+/g, '_')}.png`;
+
+            // Change button color to match theme
+            downloadLink.style.backgroundColor = data.color;
+            if(choice === 'W') downloadLink.style.color = '#000'; // Make text black for light blue
+
+            document.getElementById('resultContainer').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
